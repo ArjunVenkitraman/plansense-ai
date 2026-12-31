@@ -1,0 +1,60 @@
+.bar {
+  position: sticky;
+  top: 0.875rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  width: calc(100% - 2.5rem);
+  max-width: 72.5rem;
+  min-height: 3.875rem;
+  margin: 0.875rem auto 0;
+  padding: 0.5625rem 1.625rem;
+  border-radius: var(--r-pill);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 750;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+.brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--acc);
+}
+
+main {
+  max-width: 53.75rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 4.375rem;
+}
+main h1 {
+  font-size: 1.9375rem;
+}
+main > p {
+  margin: 0.25rem 0 1.375rem;
+  color: var(--ink2);
+}
+
+.pane {
+  padding: 1.3125rem 1.5rem;
+  border-radius: var(--r);
+}
+.pane h2 {
+  font-size: 1.125rem;
+}
+.pane li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8125rem 0;
+}
+.pane li + li {
+  border-top: 1px solid var(--line);
+}
+.pane ul {
+  margin-top: 0.5rem;
+}
