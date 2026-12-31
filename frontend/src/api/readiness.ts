@@ -1,7 +1,5 @@
 import { getReadiness } from "./generated";
-import { client } from "./generated/client.gen";
-
-client.setConfig({ baseUrl: window.location.origin });
+import "./setup";
 
 export async function fetchReadiness() {
   const { data, error } = await getReadiness();

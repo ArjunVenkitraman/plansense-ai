@@ -9,6 +9,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# files uploaded while running the API outside Docker
+backend/uploads/
+
 # node
 node_modules/
 dist/
