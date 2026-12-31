@@ -5,6 +5,11 @@
   --ink: #0a1b2c;
   --ink2: #2f4459;
 
+  /* the white sheet, and the round picture with a first letter */
+  --paper: #fff;
+  --facebg: #cfe0fb;
+  --face: #143c7a;
+
   /* actions */
   --acc: #0b57c2;
   --accink: #fff;
@@ -151,7 +156,8 @@ small {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -161,7 +167,8 @@ button {
   background: none;
   cursor: pointer;
 }
-input:not([type="file"]) {
+input:not([type="file"]),
+select {
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;

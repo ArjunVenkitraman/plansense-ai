@@ -32,6 +32,25 @@ export const PlusIcon = () => (
   </Icon>
 );
 
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M3.5 8.5 6.5 11.5 12.5 5" />
+  </Icon>
+);
+
+export const EyeIcon = () => (
+  <Icon>
+    <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+    <circle cx="8" cy="8" r="2" />
+  </Icon>
+);
+
+export const EyeOffIcon = () => (
+  <Icon>
+    <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM2.5 13.5l11-11" />
+  </Icon>
+);
+
 export const Logo = () => (
   <svg className="mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <rect x="1" y="6" width="6" height="12" rx="2" />

@@ -2,7 +2,7 @@
 
 PlanSense AI turns a requirements document into a task plan, and says plainly whether the team can finish by the date promised to the client.
 
-**Status: in development.** You can upload a requirements document (PDF or Word) and see it split into sections. Turning those sections into tasks comes next.
+**Status: in development.** You can sign in, invite your team, upload a requirements document (PDF or Word) and see it split into sections. Turning those sections into tasks comes next.
 
 ## Start it
 
@@ -15,9 +15,12 @@ docker compose up --build
 | Open | What it is |
 |---|---|
 | http://localhost:5173 | The web app |
+| http://localhost:8025 | Every email the app sends. None leave your computer |
 | http://localhost:5173/status | Whether every part is running |
 | http://localhost:8000/docs | The API, with a page to try each call |
 | http://localhost:6333/dashboard | Qdrant, the search database |
+
+Sign in with `manager@example.com`, `developer@example.com` or `tester@example.com`. The password is `plansense-local`. These accounts exist only on your own computer.
 
 Changes in `backend/app` and `frontend/src` appear without a restart, except in the worker: run `docker compose restart worker`. The `--build` part installs new packages, so use it after every `git pull`. To stop, press Ctrl+C. To also delete all local data, run `docker compose down --volumes`.
 
@@ -30,7 +33,7 @@ If a port is already in use, copy `.env.example` to `.env` and change it there.
 | `backend/` | FastAPI app, database tables and migrations |
 | `frontend/` | React and TypeScript web app |
 | `evals/` | Tests that measure how well the AI reads real documents |
-| `docs/` | [How the foundation works](docs/foundation.md), and [how upload and reading work](docs/upload.md) |
+| `docs/` | [How the foundation works](docs/foundation.md), [how upload and reading work](docs/upload.md), and [how sign in works](docs/sign-in.md) |
 
 ## Work on it
 

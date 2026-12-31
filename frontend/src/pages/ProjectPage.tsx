@@ -6,6 +6,7 @@ import { fetchProject, fetchSections, projectKeys, saveNewDocument } from "../ap
 import { formatDate } from "../dates";
 import { findFileProblem } from "../files";
 import { ChevronIcon, DocumentIcon } from "../icons";
+import { useMe } from "../me";
 
 const isWaiting = (document?: DocumentSummary | null) =>
   document?.status === "uploaded" || document?.status === "parsing";
@@ -55,6 +56,7 @@ export function ProjectPage() {
 
 function DocumentPane({ projectId, document }: { projectId: string; document: DocumentSummary }) {
   const queryClient = useQueryClient();
+  const isManager = useMe().data?.role === "manager";
   const replace = useMutation({
     mutationFn: async (file: File) => {
       const problem = findFileProblem(file);
@@ -83,7 +85,7 @@ function DocumentPane({ projectId, document }: { projectId: string; document: Do
             {document.status === "failed" && "Document could not be read"}
           </small>
         </div>
-        {!isWaiting(document) && (
+        {isManager && !isWaiting(document) && (
           <label className="btn">
             {replace.isPending ? "Saving…" : "Replace file"}
             <input

@@ -7,7 +7,7 @@ from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
 
-from app.api.deps import OrgIdDep, Problem, SessionDep, SettingsDep
+from app.api.deps import ManagerDep, OrgIdDep, Problem, SessionDep, SettingsDep
 from app.api.documents import DocumentSummary, add_document
 from app.db.models import Document, Project
 
@@ -76,12 +76,15 @@ def get_project(session: SessionDep, org_id: OrgIdDep, project_id: uuid.UUID) ->
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
-    responses={status.HTTP_400_BAD_REQUEST: {"model": Problem}},
+    responses={
+        status.HTTP_400_BAD_REQUEST: {"model": Problem},
+        status.HTTP_403_FORBIDDEN: {"model": Problem},
+    },
 )
 def create_project(
     session: SessionDep,
     settings: SettingsDep,
-    org_id: OrgIdDep,
+    manager: ManagerDep,
     name: Annotated[ProjectName, Form()],
     start_date: Annotated[date, Form()],
     deadline: Annotated[date, Form()],
@@ -95,6 +98,6 @@ def create_project(
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "The client date must be after the start date."
         )
-    project = Project(org_id=org_id, name=name, start_date=start_date, deadline=deadline)
+    project = Project(org_id=manager.org_id, name=name, start_date=start_date, deadline=deadline)
     document = add_document(session, settings, project, file)
     return _summary(project, document)

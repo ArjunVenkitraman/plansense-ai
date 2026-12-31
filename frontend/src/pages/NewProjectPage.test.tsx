@@ -3,8 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { createProject, getProject } from "../api/generated";
+import { createProject, getMe, getProject } from "../api/generated";
 import { App } from "../App";
+import { MANAGER } from "../test-people";
 
 const SAVED = {
   id: "1",
@@ -21,25 +22,20 @@ const SAVED = {
 };
 
 // jsdom cannot send a real file, so these tests replace the generated API functions.
-vi.mock("../api/generated", () => ({
-  createProject: vi.fn(),
-  getProject: vi.fn(),
-  listProjects: vi.fn(),
-  listSections: vi.fn(),
-  replaceDocument: vi.fn(),
-}));
+vi.mock("../api/generated");
 
 function apiAnswers(answer: object) {
   vi.mocked(createProject).mockResolvedValue(answer as never);
 }
 
 beforeEach(() => {
+  vi.mocked(getMe).mockResolvedValue({ data: MANAGER } as never);
   vi.mocked(getProject).mockResolvedValue({ data: SAVED } as never);
   apiAnswers({ data: SAVED });
 });
 afterEach(() => vi.clearAllMocks());
 
-function renderPage() {
+async function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/new"]}>
@@ -47,6 +43,7 @@ function renderPage() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  await screen.findByRole("heading", { name: "What does the client want?" });
 }
 
 const saveButton = () => screen.getByRole("button", { name: "Read the document" });
@@ -63,7 +60,7 @@ function chooseDates(start: string, end: string) {
 }
 
 test("saves the project and opens it", async () => {
-  renderPage();
+  await renderPage();
   expect(saveButton()).toBeDisabled();
 
   await chooseFile();
@@ -85,7 +82,7 @@ test("saves the project and opens it", async () => {
 });
 
 test("does not accept a client date before the start date", async () => {
-  renderPage();
+  await renderPage();
   await chooseFile();
   chooseDates("2027-01-22", "2027-01-01");
 
@@ -95,7 +92,7 @@ test("does not accept a client date before the start date", async () => {
 
 test("shows the reason when the API rejects the file, and keeps the form", async () => {
   apiAnswers({ error: { detail: "This file is empty." } });
-  renderPage();
+  await renderPage();
   await chooseFile();
   chooseDates("2027-01-01", "2027-01-22");
   await userEvent.click(saveButton());
@@ -109,7 +106,7 @@ test("shows the reason when the API rejects the file, and keeps the form", async
 
 test("says so when the API cannot be reached", async () => {
   apiAnswers({ error: "" });
-  renderPage();
+  await renderPage();
   await chooseFile();
   chooseDates("2027-01-01", "2027-01-22");
   await userEvent.click(saveButton());
@@ -118,7 +115,7 @@ test("says so when the API cannot be reached", async () => {
 });
 
 test("refuses a wrong file before uploading it", async () => {
-  renderPage();
+  await renderPage();
   const input = screen.getByLabelText("Requirements document");
   // A dropped file can have any type, so this skips the file picker's own filter.
   fireEvent.change(input, { target: { files: [new File(["x"], "notes.txt")] } });

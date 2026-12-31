@@ -4,8 +4,12 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 
+/** Nobody is signed in. This page works without. */
 function renderApp(answer: () => Promise<Response>) {
-  vi.stubGlobal("fetch", vi.fn(answer));
+  vi.stubGlobal("fetch", (input: Request | string) => {
+    const url = typeof input === "string" ? input : input.url;
+    return url.includes("/auth/") ? Promise.resolve(new Response("", { status: 401 })) : answer();
+  });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/status"]}>

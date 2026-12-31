@@ -2,18 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, test, vi } from "vitest";
-import { getProject, listSections, replaceDocument } from "../api/generated";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { getMe, getProject, listSections, replaceDocument } from "../api/generated";
 import type { DocumentSummary } from "../api/generated";
 import { App } from "../App";
+import { DEVELOPER, MANAGER } from "../test-people";
 
-vi.mock("../api/generated", () => ({
-  createProject: vi.fn(),
-  getProject: vi.fn(),
-  listProjects: vi.fn(),
-  listSections: vi.fn(),
-  replaceDocument: vi.fn(),
-}));
+vi.mock("../api/generated");
 
 function projectWith(document: Partial<DocumentSummary>) {
   return {
@@ -38,6 +33,9 @@ const SECTIONS = [
   },
 ];
 
+beforeEach(() => {
+  vi.mocked(getMe).mockResolvedValue({ data: MANAGER } as never);
+});
 afterEach(() => vi.clearAllMocks());
 
 function renderPage() {
@@ -105,4 +103,14 @@ test("says so when the project does not exist", async () => {
   renderPage();
 
   expect(await screen.findByRole("alert")).toHaveTextContent("This project does not exist.");
+});
+
+test("a developer can read the document but not replace it", async () => {
+  vi.mocked(getMe).mockResolvedValue({ data: DEVELOPER } as never);
+  vi.mocked(getProject).mockResolvedValue(projectWith({ status: "parsed" }));
+  vi.mocked(listSections).mockResolvedValue({ data: SECTIONS } as never);
+  renderPage();
+
+  expect(await screen.findByText("3.4 Topic timer")).toBeVisible();
+  expect(screen.queryByText("Replace file")).not.toBeInTheDocument();
 });

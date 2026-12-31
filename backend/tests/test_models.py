@@ -79,12 +79,27 @@ def test_an_unknown_project_status_is_rejected(db: Session) -> None:
 
 
 def test_two_users_cannot_share_an_email_in_different_letter_case(db: Session) -> None:
-    organization = Organization(name="G2T")
-    db.add(User(organization=organization, email="pm@example.com", password_hash="x"))
+    values = {"organization": Organization(name="G2T"), "role": "manager", "password_hash": "x"}
+    db.add(User(name="Meera", email="pm@example.com", **values))
     db.flush()
 
-    db.add(User(organization=organization, email="PM@Example.com", password_hash="x"))
+    db.add(User(name="Meera", email="PM@Example.com", **values))
     with pytest.raises(IntegrityError, match="uq_users_email_lower"):
+        db.flush()
+
+
+def test_an_unknown_role_is_rejected(db: Session) -> None:
+    organization = Organization(name="G2T")
+    db.add(
+        User(
+            organization=organization,
+            name="Meera",
+            email="pm@example.com",
+            role="boss",
+            password_hash="x",
+        )
+    )
+    with pytest.raises(IntegrityError, match="user_role"):
         db.flush()
 
 

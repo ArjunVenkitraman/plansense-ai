@@ -38,7 +38,7 @@ sequenceDiagram
 | Background work | A worker reads the file while the page shows the status | `backend/app/jobs.py`, `backend/app/documents/read.py` |
 | Reading | Headings, paragraphs and tables become sections with page numbers | `backend/app/reading/` |
 | Error messages | Each problem has its own sentence that says what to do | `RejectedFile` in `upload.py`, `UnreadableFile` in `reading/` |
-| Permission | Every query already filters by organization. Sign in comes later | `backend/app/api/deps.py` |
+| Permission | Only a manager can upload, and every query filters by organization. See [sign in](sign-in.md) | `backend/app/api/deps.py` |
 | Tests | Good, bad, too big, locked, scanned and damaged files | `backend/tests/`, and `*.test.tsx` beside each page |
 
 ## Decisions worth explaining
