@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from redis import RedisError
 from sqlalchemy import func, select
 
-from app.api.deps import OrgIdDep, Problem, SessionDep, SettingsDep
+from app.api.deps import ManagerDep, OrgIdDep, Problem, SessionDep, SettingsDep
 from app.db.models import Document, Project, Section
 from app.documents.read import mark_failed
 from app.documents.upload import RejectedFile, check_file, clean_filename, save_file
@@ -82,20 +82,21 @@ def add_document(
     status_code=status.HTTP_202_ACCEPTED,
     responses={
         status.HTTP_400_BAD_REQUEST: {"model": Problem},
+        status.HTTP_403_FORBIDDEN: {"model": Problem},
         status.HTTP_404_NOT_FOUND: {"model": Problem},
     },
 )
 def replace_document(
     session: SessionDep,
     settings: SettingsDep,
-    org_id: OrgIdDep,
+    manager: ManagerDep,
     project_id: uuid.UUID,
     file: UploadFile,
 ) -> DocumentSummary:
     """Add a newer document. The old one stays, so nothing that points to it breaks."""
     project = session.scalar(
         select(Project)
-        .where(Project.id == project_id, Project.org_id == org_id)
+        .where(Project.id == project_id, Project.org_id == manager.org_id)
         .with_for_update()  # two uploads at once must not get the same version number
     )
     if project is None:

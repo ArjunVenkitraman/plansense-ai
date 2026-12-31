@@ -63,12 +63,61 @@ class Organization(Record):
 
 class User(Record):
     __tablename__ = "users"
-    # lower() stops PM@x.com and pm@x.com from becoming two accounts.
-    __table_args__ = (Index("uq_users_email_lower", func.lower(text("email")), unique=True),)
+    __table_args__ = (
+        # lower() stops PM@x.com and pm@x.com from becoming two accounts.
+        Index("uq_users_email_lower", func.lower(text("email")), unique=True),
+        CheckConstraint("role IN ('manager', 'developer', 'tester')", name="user_role"),
+    )
 
     org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(320))
+    role: Mapped[str] = mapped_column(String(20))
     password_hash: Mapped[str] = mapped_column(String(255))
+
+    organization: Mapped[Organization] = relationship()
+
+
+class RefreshToken(Record):
+    """Keeps one browser signed in. app/auth/sessions.py explains the rules."""
+
+    __tablename__ = "refresh_tokens"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    family_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PasswordReset(Record):
+    """A "forgot password" link. The row is deleted when the link is used."""
+
+    __tablename__ = "password_resets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Invite(Record):
+    """An invitation to join a company. The row is deleted when the person joins."""
+
+    __tablename__ = "invites"
+    __table_args__ = (
+        UniqueConstraint("org_id", "email"),
+        CheckConstraint("role IN ('manager', 'developer', 'tester')", name="invite_role"),
+    )
+
+    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"))
+    email: Mapped[str] = mapped_column(String(320))
+    role: Mapped[str] = mapped_column(String(20))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     organization: Mapped[Organization] = relationship()
 

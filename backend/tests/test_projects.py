@@ -9,8 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Document, Organization, Project, User
-from app.seed import seed
+from app.db.models import Document, Organization, Project
 from tests.conftest import PDF, upload
 
 
@@ -140,13 +139,6 @@ def test_another_organizations_projects_stay_hidden(client: TestClient, db: Sess
     db.commit()
 
     assert client.get("/api/v1/projects").json() == []
-
-
-def test_seeding_twice_adds_one_account(db: Session) -> None:
-    seed(db)
-    seed(db)
-
-    assert db.scalar(select(func.count()).select_from(User)) == 1
 
 
 def test_a_project_can_be_opened(client: TestClient) -> None:

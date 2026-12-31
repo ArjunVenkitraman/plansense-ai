@@ -12,6 +12,7 @@ import dramatiq
 from dramatiq.brokers.redis import RedisBroker
 from sqlalchemy.orm import Session
 
+from app.auth.reset import send_password_reset
 from app.db.session import get_engine
 from app.documents.read import UNEXPECTED, mark_failed, read_document
 from app.settings import get_settings
@@ -32,3 +33,9 @@ def give_up_reading(message: dict[str, Any], retries: dict[str, int]) -> None:
     """Every retry failed. Say so on the screen instead of showing "Reading" forever."""
     with Session(get_engine()) as session:
         mark_failed(session, uuid.UUID(message["args"][0]), UNEXPECTED)
+
+
+@dramatiq.actor(max_retries=2, time_limit=60 * 1000)
+def send_password_reset_job(email: str) -> None:
+    with Session(get_engine()) as session:
+        send_password_reset(session, get_settings(), email)

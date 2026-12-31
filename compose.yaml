@@ -40,14 +40,26 @@ services:
       timeout: 3s
       retries: 30
 
+  # Catches every email on your computer, so nothing is really sent. Read them on port 8025.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:${MAIL_PORT:-8025}:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   api:
     build: ./backend
-    # Update the tables, add the local account, then start the API and reload it when code changes.
+    # Update the tables, add the local accounts, then start the API and reload it when code changes.
     command: sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-plansense}:${POSTGRES_PASSWORD:-plansense}@postgres:5432/${POSTGRES_DB:-plansense}
       REDIS_URL: redis://redis:6379/0
       QDRANT_URL: http://qdrant:6333
+      APP_URL: http://localhost:${WEB_PORT:-5173}
+      JWT_SECRET: ${JWT_SECRET:-}
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     volumes:
       - ./backend/app:/srv/app
@@ -63,7 +75,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # Reads documents in the background, so a big file never blocks the API.
+  # Reads documents and sends emails in the background, so the API answers fast.
   # It does not reload. After changing code it uses: docker compose restart worker
   worker:
     build: ./backend
@@ -71,11 +83,14 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-plansense}:${POSTGRES_PASSWORD:-plansense}@postgres:5432/${POSTGRES_DB:-plansense}
       REDIS_URL: redis://redis:6379/0
+      APP_URL: http://localhost:${WEB_PORT:-5173}
+      SMTP_HOST: mail
     volumes:
       - ./backend/app:/srv/app
       - uploads:/srv/uploads
     depends_on:
       api: { condition: service_healthy } # the API updates the tables first
+      mail: { condition: service_healthy }
 
   web:
     build: ./frontend
