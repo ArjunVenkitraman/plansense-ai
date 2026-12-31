@@ -4,6 +4,7 @@ import type { DocumentSummary, ProjectSummary } from "../api/generated";
 import { fetchProjects, projectKeys } from "../api/projects";
 import { formatDate } from "../dates";
 import { DocumentIcon, PlusIcon, UploadIcon } from "../icons";
+import { useMe } from "../me";
 
 const DOCUMENT_STATUS: Record<DocumentSummary["status"], string> = {
   uploaded: "Waiting to be read",
@@ -20,6 +21,7 @@ const PILL: Record<DocumentSummary["status"], string> = {
 };
 
 export function ProjectsPage() {
+  const isManager = useMe().data?.role === "manager";
   const { data: projects, isPending } = useQuery({
     queryKey: projectKeys.all,
     queryFn: fetchProjects,
@@ -29,15 +31,22 @@ export function ProjectsPage() {
     <main className="wide">
       <div className="title">
         <h1>Projects</h1>
-        <Link className="btn pri" to="/new">
-          <PlusIcon />
-          New project
-        </Link>
+        {isManager && (
+          <Link className="btn pri" to="/new">
+            <PlusIcon />
+            New project
+          </Link>
+        )}
       </div>
       {isPending && <p>Loading your projects…</p>}
       {!isPending && !projects && (
         <section className="pane glass" role="alert">
           The projects could not be loaded. Check that the app is running, then refresh the page.
+        </section>
+      )}
+      {projects?.length === 0 && !isManager && (
+        <section className="pane glass">
+          There are no projects yet. Your manager can add the first one.
         </section>
       )}
       {projects && (
@@ -47,15 +56,17 @@ export function ProjectsPage() {
               <ProjectCard project={project} />
             </li>
           ))}
-          <li>
-            <Link className="pcard ghost" to="/new">
-              <span className="up">
-                <UploadIcon />
-              </span>
-              <b>Start from a document</b>
-              <span className="d">Upload what the client wants, and the date you promised.</span>
-            </Link>
-          </li>
+          {isManager && (
+            <li>
+              <Link className="pcard ghost" to="/new">
+                <span className="up">
+                  <UploadIcon />
+                </span>
+                <b>Start from a document</b>
+                <span className="d">Upload what the client wants, and the date you promised.</span>
+              </Link>
+            </li>
+          )}
         </ul>
       )}
     </main>

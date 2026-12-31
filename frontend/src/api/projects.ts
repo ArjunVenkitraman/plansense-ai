@@ -6,6 +6,7 @@ import {
   replaceDocument,
 } from "./generated";
 import type { BodyCreateProject } from "./generated";
+import { toError } from "./problem";
 import "./setup";
 
 export const projectKeys = {
@@ -13,12 +14,6 @@ export const projectKeys = {
   one: (id: string) => ["projects", id],
   sections: (documentId: string) => ["sections", documentId],
 };
-
-/** The API writes its messages for people, so show them as they are. */
-function toError(error: unknown, fallback: string) {
-  const detail = typeof error === "object" && error && "detail" in error ? error.detail : undefined;
-  return new Error(typeof detail === "string" ? detail : fallback);
-}
 
 export async function fetchProjects() {
   const { data, error } = await listProjects();
