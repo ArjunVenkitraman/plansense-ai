@@ -14,12 +14,12 @@ flowchart LR
 | Part | Its job |
 |---|---|
 | PostgreSQL | The source of truth. Every fact the app knows is stored here |
-| Redis | Will hold the queue of slow jobs, such as reading a 100-page document |
+| Redis | Holds the queue of slow jobs, such as reading a 100-page document |
 | Qdrant | Will search document text by meaning. It can always be rebuilt from PostgreSQL |
 | FastAPI | Checks each request, applies the rules and talks to the stores |
 | React | The screens |
 
-Redis and Qdrant are running and checked, but no feature uses them yet. The background worker arrives with the first slow job.
+Qdrant is running and checked, but no feature uses it yet. [Feature 1](upload.md) explains the queue and the worker that reads documents.
 
 ## The first five tables
 

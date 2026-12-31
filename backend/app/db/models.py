@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     MetaData,
     Numeric,
     String,
@@ -104,6 +105,8 @@ class Document(Record):
         CheckConstraint(
             "status IN ('uploaded', 'parsing', 'parsed', 'failed')", name="document_status"
         ),
+        # A failure without a reason would leave the person guessing.
+        CheckConstraint("(status = 'failed') = (error IS NOT NULL)", name="failed_has_error"),
     )
 
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
@@ -112,6 +115,9 @@ class Document(Record):
     storage_key: Mapped[str] = mapped_column(String(500))
     sha256: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(20), server_default="uploaded")
+    error: Mapped[str | None] = mapped_column(Text)
+    # Pages that hold only a picture, so the person knows what was not read.
+    picture_pages: Mapped[list[int]] = mapped_column(ARRAY(Integer), server_default="{}")
 
     project: Mapped[Project] = relationship()
 

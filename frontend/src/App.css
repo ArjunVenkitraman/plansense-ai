@@ -117,6 +117,12 @@ main.wide {
 .ghost {
   border: 2px dashed color-mix(in srgb, var(--ink) 28%, transparent);
 }
+a.pcard {
+  transition: transform 0.18s;
+}
+a.pcard:hover {
+  transform: translateY(-3px);
+}
 .ghost:hover {
   background: var(--hov);
 }
@@ -128,6 +134,104 @@ main.wide {
   border-radius: 0.875rem;
   background: var(--acc);
   color: var(--accink);
+}
+
+/* one project */
+.pane + .pane {
+  margin-top: 1.125rem;
+}
+.pane .problem {
+  margin-top: 1rem;
+}
+.docrow {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.docrow > .i {
+  width: 2.125rem;
+  height: 2.125rem;
+  color: var(--acc);
+}
+.docrow div {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.docrow b,
+.docrow small {
+  display: block;
+}
+/* The label is the button. The file input inside it still takes the keyboard focus. */
+.hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.btn:focus-within {
+  outline: 2.5px solid var(--acc);
+  outline-offset: 2px;
+}
+.meter {
+  height: 0.5rem;
+  margin-top: 1.125rem;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--trk) 30%, var(--bar) 50%, var(--trk) 70%);
+  background-size: 300% 100%;
+  animation: reading 1.6s linear infinite;
+}
+@keyframes reading {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.part {
+  margin-top: 1.25rem;
+}
+.part h3 {
+  margin: 0 0 0.375rem;
+  font-size: 1rem;
+}
+details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  min-height: 2.875rem;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary .i {
+  transition: transform 0.15s;
+}
+details[open] summary .i {
+  transform: rotate(90deg);
+}
+summary span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+summary small {
+  white-space: nowrap;
+}
+details > small {
+  display: block;
+  padding-left: 1.75rem;
+}
+details p {
+  margin: 0.25rem 0 1rem 1.75rem;
+  padding-left: 1rem;
+  border-left: 0.25rem solid var(--mk);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 /* new project */
@@ -249,5 +353,11 @@ main.wide {
 @media (max-width: 500px) {
   .half {
     grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
   }
 }

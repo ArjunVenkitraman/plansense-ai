@@ -2,9 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { projectsKey, saveProject } from "../api/projects";
+import { projectKeys, saveProject } from "../api/projects";
 import sampleUrl from "../assets/vagai-srs-sample.pdf?url";
 import { countWorkDays, today } from "../dates";
+import { findFileProblem, formatSize } from "../files";
 import { DocumentIcon, UploadIcon } from "../icons";
 
 const STEPS = ["Document", "Tasks", "People", "Date check"];
@@ -21,6 +22,7 @@ function nameFromFile(filename: string) {
 
 export function NewProjectPage() {
   const [file, setFile] = useState<File | null>(null);
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState(today);
   const [deadline, setDeadline] = useState("");
@@ -29,9 +31,9 @@ export function NewProjectPage() {
 
   const save = useMutation({
     mutationFn: saveProject,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: projectsKey });
-      await navigate("/");
+    onSuccess: async (project) => {
+      await queryClient.invalidateQueries({ queryKey: projectKeys.all });
+      await navigate(`/projects/${project.id}`);
     },
   });
   const sample = useMutation({
@@ -41,6 +43,7 @@ export function NewProjectPage() {
       return new File([await response.blob()], "Vagai SRS (sample).pdf");
     },
     onSuccess: (document) => {
+      setFileProblem(null);
       setFile(document);
       setName((current) => current || "Vagai");
     },
@@ -49,13 +52,17 @@ export function NewProjectPage() {
   const hasDates = startDate !== "" && deadline !== "";
   const workDays = hasDates ? countWorkDays(startDate, deadline) : 0;
   const ready = file !== null && name.trim() !== "" && workDays > 0;
-  const problem = save.error ?? sample.error;
+  const problem = fileProblem ?? save.error?.message ?? sample.error?.message;
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0];
     if (!chosen) return;
     save.reset();
     sample.reset();
+    const problem = findFileProblem(chosen);
+    setFileProblem(problem);
+    event.target.value = ""; // so that choosing the same file again works
+    if (problem) return;
     setFile(chosen);
     setName((current) => current || nameFromFile(chosen.name));
   }
@@ -94,7 +101,7 @@ export function NewProjectPage() {
               <DocumentIcon />
               <div>
                 <b>{file.name}</b>
-                <small>Ready to save</small>
+                <small>{formatSize(file.size)}, ready to read</small>
               </div>
               <button type="button" className="link" onClick={removeFile} disabled={save.isPending}>
                 Remove
@@ -158,14 +165,14 @@ export function NewProjectPage() {
           <DateMessage hasDates={hasDates} inOrder={startDate <= deadline} workDays={workDays} />
           {problem && (
             <p className="problem" role="alert">
-              {problem.message}
+              {problem}
             </p>
           )}
         </section>
         <div className="foot glass">
-          <p>{file ? "Your document is saved with the project." : "Add a document to continue."}</p>
+          <p>{file ? "Reading takes a few seconds." : "Add a document to continue."}</p>
           <button className="btn pri" disabled={!ready || save.isPending}>
-            {save.isPending ? "Saving…" : "Save the project"}
+            {save.isPending ? "Saving…" : "Read the document"}
           </button>
         </div>
       </form>

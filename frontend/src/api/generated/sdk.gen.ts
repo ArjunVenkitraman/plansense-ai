@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateProjectData, CreateProjectErrors, CreateProjectResponses, GetHealthData, GetHealthResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, ListProjectsData, ListProjectsResponses } from './types.gen';
+import type { CreateProjectData, CreateProjectErrors, CreateProjectResponses, GetHealthData, GetHealthResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, ListProjectsData, ListProjectsResponses, ListSectionsData, ListSectionsErrors, ListSectionsResponses, ReplaceDocumentData, ReplaceDocumentErrors, ReplaceDocumentResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -55,3 +55,30 @@ export const createProject = <ThrowOnError extends boolean = false>(options: Opt
         ...options.headers
     }
 });
+
+/**
+ * Get Project
+ */
+export const getProject = <ThrowOnError extends boolean = false>(options: Options<GetProjectData, ThrowOnError>): RequestResult<GetProjectResponses, GetProjectErrors, ThrowOnError> => (options.client ?? client).get<GetProjectResponses, GetProjectErrors, ThrowOnError>({ url: '/api/v1/projects/{project_id}', ...options });
+
+/**
+ * Replace Document
+ *
+ * Add a newer document. The old one stays, so nothing that points to it breaks.
+ */
+export const replaceDocument = <ThrowOnError extends boolean = false>(options: Options<ReplaceDocumentData, ThrowOnError>): RequestResult<ReplaceDocumentResponses, ReplaceDocumentErrors, ThrowOnError> => (options.client ?? client).post<ReplaceDocumentResponses, ReplaceDocumentErrors, ThrowOnError>({
+    ...formDataBodySerializer,
+    url: '/api/v1/projects/{project_id}/documents',
+    ...options,
+    headers: {
+        'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * List Sections
+ *
+ * The document as sections, in reading order. The list is empty until it has been read.
+ */
+export const listSections = <ThrowOnError extends boolean = false>(options: Options<ListSectionsData, ThrowOnError>): RequestResult<ListSectionsResponses, ListSectionsErrors, ThrowOnError> => (options.client ?? client).get<ListSectionsResponses, ListSectionsErrors, ThrowOnError>({ url: '/api/v1/documents/{document_id}/sections', ...options });

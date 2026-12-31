@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router";
 import "./App.css";
 import { Logo } from "./icons";
 import { NewProjectPage } from "./pages/NewProjectPage";
+import { ProjectPage } from "./pages/ProjectPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { StatusPage } from "./pages/StatusPage";
 
@@ -17,6 +18,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<ProjectsPage />} />
         <Route path="/new" element={<NewProjectPage />} />
+        <Route path="/projects/:projectId" element={<ProjectPage />} />
         <Route path="/status" element={<StatusPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

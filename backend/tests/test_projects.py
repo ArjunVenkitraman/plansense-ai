@@ -1,24 +1,17 @@
 import hashlib
 import io
 import zipfile
-from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx2 import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import Document, Organization, Project, User
-from app.db.session import get_session
-from app.main import app
 from app.seed import seed
-from app.settings import Settings, get_settings
-
-PDF = b"%PDF-1.7 a small file for tests"
+from tests.conftest import PDF, upload
 
 
 def make_docx() -> bytes:
@@ -26,23 +19,6 @@ def make_docx() -> bytes:
     with zipfile.ZipFile(file, "w") as archive:
         archive.writestr("word/document.xml", "<document/>")
     return file.getvalue()
-
-
-@pytest.fixture
-def client(db: Session, tmp_path: Path) -> Iterator[TestClient]:
-    seed(db)
-    app.dependency_overrides[get_session] = lambda: db
-    app.dependency_overrides[get_settings] = lambda: Settings(upload_dir=tmp_path, max_upload_mb=1)
-    with TestClient(app) as client:
-        yield client
-    app.dependency_overrides.clear()
-
-
-def upload(
-    client: TestClient, content: bytes = PDF, filename: str = "Vagai SRS.pdf", **fields: Any
-) -> Response:
-    data = {"name": "Vagai", "start_date": "2027-01-01", "deadline": "2027-01-22"} | fields
-    return client.post("/api/v1/projects", data=data, files={"file": (filename, content)})
 
 
 def test_upload_saves_the_project_and_the_exact_file(
@@ -171,3 +147,22 @@ def test_seeding_twice_adds_one_account(db: Session) -> None:
     seed(db)
 
     assert db.scalar(select(func.count()).select_from(User)) == 1
+
+
+def test_a_project_can_be_opened(client: TestClient) -> None:
+    project = upload(client).json()
+
+    assert client.get(f"/api/v1/projects/{project['id']}").json() == project
+
+
+def test_another_organizations_project_cannot_be_opened(client: TestClient, db: Session) -> None:
+    project = Project(
+        organization=Organization(name="Other"),
+        name="Secret",
+        start_date=date(2027, 1, 1),
+        deadline=date(2027, 1, 22),
+    )
+    db.add(project)
+    db.commit()
+
+    assert client.get(f"/api/v1/projects/{project.id}").status_code == 404

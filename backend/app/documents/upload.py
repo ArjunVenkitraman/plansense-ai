@@ -63,9 +63,9 @@ def _is_docx(file: BinaryIO) -> bool:
         return False
 
 
-def save_file(file: BinaryIO, suffix: str, upload_dir: Path) -> StoredFile:
+def save_file(file: BinaryIO, filename: str, upload_dir: Path) -> StoredFile:
     """Save under a random name, so two uploads never collide and no name can pick a folder."""
-    storage_key = f"{uuid.uuid4()}{suffix.lower()}"
+    storage_key = f"{uuid.uuid4()}{Path(filename).suffix.lower()}"
     path = upload_dir / storage_key
     upload_dir.mkdir(parents=True, exist_ok=True)
 

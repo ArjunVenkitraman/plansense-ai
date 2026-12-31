@@ -2,23 +2,24 @@
 
 PlanSense AI turns a requirements document into a task plan, and says plainly whether the team can finish by the date promised to the client.
 
-**Status: in development.** The foundation is ready: the database, the API, the web app shell and the automatic checks. Reading documents and making plans come next.
+**Status: in development.** You can upload a requirements document (PDF or Word) and see it split into sections. Turning those sections into tasks comes next.
 
 ## Start it
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/).
 
 ```bash
-docker compose up
+docker compose up --build
 ```
 
 | Open | What it is |
 |---|---|
-| http://localhost:5173 | The web app. For now it shows whether every part is running |
+| http://localhost:5173 | The web app |
+| http://localhost:5173/status | Whether every part is running |
 | http://localhost:8000/docs | The API, with a page to try each call |
 | http://localhost:6333/dashboard | Qdrant, the search database |
 
-Changes in `backend/app` and `frontend/src` appear without a restart. After adding a package, run `docker compose up --build`. To stop, press Ctrl+C. To also delete all local data, run `docker compose down --volumes`.
+Changes in `backend/app` and `frontend/src` appear without a restart, except in the worker: run `docker compose restart worker`. The `--build` part installs new packages, so use it after every `git pull`. To stop, press Ctrl+C. To also delete all local data, run `docker compose down --volumes`.
 
 If a port is already in use, copy `.env.example` to `.env` and change it there.
 
@@ -29,7 +30,7 @@ If a port is already in use, copy `.env.example` to `.env` and change it there.
 | `backend/` | FastAPI app, database tables and migrations |
 | `frontend/` | React and TypeScript web app |
 | `evals/` | Tests that measure how well the AI reads real documents |
-| `docs/` | [How the foundation works, and why](docs/foundation.md) |
+| `docs/` | [How the foundation works](docs/foundation.md), and [how upload and reading work](docs/upload.md) |
 
 ## Work on it
 

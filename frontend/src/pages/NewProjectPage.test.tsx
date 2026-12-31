@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { createProject, listProjects } from "../api/generated";
+import { createProject, getProject } from "../api/generated";
 import { App } from "../App";
 
 const SAVED = {
@@ -11,18 +11,30 @@ const SAVED = {
   name: "Vagai",
   start_date: "2027-01-01",
   deadline: "2027-01-22",
-  document: { id: "2", filename: "Vagai_SRS.pdf", status: "uploaded" },
+  document: {
+    id: "2",
+    filename: "Vagai_SRS.pdf",
+    status: "uploaded",
+    error: null,
+    picture_pages: [],
+  },
 };
 
 // jsdom cannot send a real file, so these tests replace the generated API functions.
-vi.mock("../api/generated", () => ({ createProject: vi.fn(), listProjects: vi.fn() }));
+vi.mock("../api/generated", () => ({
+  createProject: vi.fn(),
+  getProject: vi.fn(),
+  listProjects: vi.fn(),
+  listSections: vi.fn(),
+  replaceDocument: vi.fn(),
+}));
 
 function apiAnswers(answer: object) {
   vi.mocked(createProject).mockResolvedValue(answer as never);
 }
 
 beforeEach(() => {
-  vi.mocked(listProjects).mockResolvedValue({ data: [SAVED] } as never);
+  vi.mocked(getProject).mockResolvedValue({ data: SAVED } as never);
   apiAnswers({ data: SAVED });
 });
 afterEach(() => vi.clearAllMocks());
@@ -37,7 +49,7 @@ function renderPage() {
   );
 }
 
-const saveButton = () => screen.getByRole("button", { name: "Save the project" });
+const saveButton = () => screen.getByRole("button", { name: "Read the document" });
 const chooseFile = () =>
   userEvent.upload(
     screen.getByLabelText("Requirements document"),
@@ -50,7 +62,7 @@ function chooseDates(start: string, end: string) {
   });
 }
 
-test("saves the project and shows it in the list", async () => {
+test("saves the project and opens it", async () => {
   renderPage();
   expect(saveButton()).toBeDisabled();
 
@@ -61,8 +73,7 @@ test("saves the project and shows it in the list", async () => {
   await userEvent.click(saveButton());
 
   expect(await screen.findByRole("heading", { name: "Vagai" })).toBeVisible();
-  expect(screen.getByText("Document saved")).toBeVisible();
-  expect(screen.getByText("Client date 22 Jan 2027")).toBeVisible();
+  expect(screen.getByText("Waiting to be read")).toBeVisible();
   expect(createProject).toHaveBeenCalledExactlyOnceWith({
     body: {
       name: "Vagai",
@@ -104,4 +115,14 @@ test("says so when the API cannot be reached", async () => {
   await userEvent.click(saveButton());
 
   expect(await screen.findByRole("alert")).toHaveTextContent("The project could not be saved.");
+});
+
+test("refuses a wrong file before uploading it", async () => {
+  renderPage();
+  const input = screen.getByLabelText("Requirements document");
+  // A dropped file can have any type, so this skips the file picker's own filter.
+  fireEvent.change(input, { target: { files: [new File(["x"], "notes.txt")] } });
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PDF or a Word file");
+  expect(saveButton()).toBeDisabled();
 });

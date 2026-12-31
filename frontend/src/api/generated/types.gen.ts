@@ -27,6 +27,42 @@ export type BodyCreateProject = {
 };
 
 /**
+ * Body_replace_document
+ */
+export type BodyReplaceDocument = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * DocumentSection
+ */
+export type DocumentSection = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Heading Path
+     */
+    heading_path: Array<string>;
+    /**
+     * Page Start
+     */
+    page_start: number | null;
+    /**
+     * Page End
+     */
+    page_end: number | null;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * DocumentSummary
  */
 export type DocumentSummary = {
@@ -42,6 +78,14 @@ export type DocumentSummary = {
      * Status
      */
     status: 'uploaded' | 'parsing' | 'parsed' | 'failed';
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Picture Pages
+     */
+    picture_pages: Array<number>;
 };
 
 /**
@@ -232,3 +276,111 @@ export type CreateProjectResponses = {
 };
 
 export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
+
+export type GetProjectData = {
+    body?: never;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}';
+};
+
+export type GetProjectErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetProjectError = GetProjectErrors[keyof GetProjectErrors];
+
+export type GetProjectResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProjectSummary;
+};
+
+export type GetProjectResponse = GetProjectResponses[keyof GetProjectResponses];
+
+export type ReplaceDocumentData = {
+    body: BodyReplaceDocument;
+    path: {
+        /**
+         * Project Id
+         */
+        project_id: string;
+    };
+    query?: never;
+    url: '/api/v1/projects/{project_id}/documents';
+};
+
+export type ReplaceDocumentErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReplaceDocumentError = ReplaceDocumentErrors[keyof ReplaceDocumentErrors];
+
+export type ReplaceDocumentResponses = {
+    /**
+     * Successful Response
+     */
+    202: DocumentSummary;
+};
+
+export type ReplaceDocumentResponse = ReplaceDocumentResponses[keyof ReplaceDocumentResponses];
+
+export type ListSectionsData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/sections';
+};
+
+export type ListSectionsErrors = {
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListSectionsError = ListSectionsErrors[keyof ListSectionsErrors];
+
+export type ListSectionsResponses = {
+    /**
+     * Response List Sections
+     *
+     * Successful Response
+     */
+    200: Array<DocumentSection>;
+};
+
+export type ListSectionsResponse = ListSectionsResponses[keyof ListSectionsResponses];

@@ -1,20 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { DocumentSummary, ProjectSummary } from "../api/generated";
-import { fetchProjects, projectsKey } from "../api/projects";
+import { fetchProjects, projectKeys } from "../api/projects";
 import { formatDate } from "../dates";
 import { DocumentIcon, PlusIcon, UploadIcon } from "../icons";
 
 const DOCUMENT_STATUS: Record<DocumentSummary["status"], string> = {
-  uploaded: "Document saved",
+  uploaded: "Waiting to be read",
   parsing: "Reading the document",
   parsed: "Document read",
   failed: "Document could not be read",
 };
 
+const PILL: Record<DocumentSummary["status"], string> = {
+  uploaded: "",
+  parsing: "",
+  parsed: "ok",
+  failed: "late",
+};
+
 export function ProjectsPage() {
   const { data: projects, isPending } = useQuery({
-    queryKey: projectsKey,
+    queryKey: projectKeys.all,
     queryFn: fetchProjects,
   });
 
@@ -58,11 +65,9 @@ export function ProjectsPage() {
 function ProjectCard({ project }: { project: ProjectSummary }) {
   const { document } = project;
   return (
-    <article className="pcard glass">
+    <Link className="pcard glass" to={`/projects/${project.id}`}>
       {document && (
-        <span className={`pill ${document.status === "failed" ? "late" : "ok"}`}>
-          {DOCUMENT_STATUS[document.status]}
-        </span>
+        <span className={`pill ${PILL[document.status]}`}>{DOCUMENT_STATUS[document.status]}</span>
       )}
       <h2>{project.name}</h2>
       {document && (
@@ -75,6 +80,6 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
         <span>Starts {formatDate(project.start_date)}</span>
         <span>Client date {formatDate(project.deadline)}</span>
       </p>
-    </article>
+    </Link>
   );
 }

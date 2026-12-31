@@ -1,16 +1,15 @@
 import uuid
 from datetime import date
-from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, UploadFile, status
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.api.deps import OrgIdDep, Problem, SessionDep, SettingsDep
+from app.api.documents import DocumentSummary, add_document
 from app.db.models import Document, Project
-from app.documents.upload import RejectedFile, check_file, clean_filename, save_file
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -19,14 +18,6 @@ ProjectName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=200, pattern=r"^[^\x00]*$"),
 ]
-
-
-class DocumentSummary(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    filename: str
-    status: Literal["uploaded", "parsing", "parsed", "failed"]
 
 
 class ProjectSummary(BaseModel):
@@ -65,6 +56,23 @@ def list_projects(session: SessionDep, org_id: OrgIdDep) -> list[ProjectSummary]
     return [_summary(project, documents.get(project.id)) for project in projects]
 
 
+@router.get("/{project_id}", responses={status.HTTP_404_NOT_FOUND: {"model": Problem}})
+def get_project(session: SessionDep, org_id: OrgIdDep, project_id: uuid.UUID) -> ProjectSummary:
+    project = session.scalar(
+        select(Project).where(Project.id == project_id, Project.org_id == org_id)
+    )
+    if project is None:
+        # Also for a project of another organization: do not reveal that it exists.
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This project does not exist.")
+    newest = session.scalar(
+        select(Document)
+        .where(Document.project_id == project_id)
+        .order_by(Document.id.desc())
+        .limit(1)
+    )
+    return _summary(project, newest)
+
+
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
@@ -87,26 +95,6 @@ def create_project(
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "The client date must be after the start date."
         )
-    filename = clean_filename(file.filename or "")
-    try:
-        check_file(filename, file.file, settings.max_upload_mb)
-    except RejectedFile as problem:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(problem)) from problem
-
-    stored = save_file(file.file, Path(filename).suffix, settings.upload_dir)
     project = Project(org_id=org_id, name=name, start_date=start_date, deadline=deadline)
-    document = Document(
-        project=project,
-        filename=filename,
-        version=1,
-        storage_key=stored.storage_key,
-        sha256=stored.sha256,
-    )
-    try:
-        session.add_all([project, document])
-        session.commit()
-    except Exception:
-        # Without its row, nothing would ever find this file again.
-        (settings.upload_dir / stored.storage_key).unlink(missing_ok=True)
-        raise
+    document = add_document(session, settings, project, file)
     return _summary(project, document)

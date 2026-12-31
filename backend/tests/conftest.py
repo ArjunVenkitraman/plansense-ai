@@ -1,15 +1,25 @@
 """Tests run against a real PostgreSQL, in a separate database that is rebuilt each run."""
 
 from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
+from httpx2 import Response
 from sqlalchemy import Engine, create_engine, make_url
 from sqlalchemy.orm import Session
 
-from app.settings import Settings
+from app.db.session import get_session
+from app.jobs import read_document_job
+from app.main import app
+from app.seed import seed
+from app.settings import Settings, get_settings
+
+PDF = b"%PDF-1.7 a small file for tests"
 
 
 @pytest.fixture(scope="session")
@@ -46,3 +56,29 @@ def db(engine: Engine) -> Iterator[Session]:
         with Session(connection, join_transaction_mode="create_savepoint") as session:
             yield session
         transaction.rollback()
+
+
+@pytest.fixture
+def queue(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The documents that were sent to the worker. Nothing reads them during a test."""
+    sent: list[str] = []
+    monkeypatch.setattr(read_document_job, "send", sent.append)
+    return sent
+
+
+@pytest.fixture
+def client(db: Session, tmp_path: Path, queue: list[str]) -> Iterator[TestClient]:
+    """The API with the test database, a temporary upload folder and the local account."""
+    seed(db)
+    app.dependency_overrides[get_session] = lambda: db
+    app.dependency_overrides[get_settings] = lambda: Settings(upload_dir=tmp_path, max_upload_mb=1)
+    with TestClient(app) as client:
+        yield client
+    app.dependency_overrides.clear()
+
+
+def upload(
+    client: TestClient, content: bytes = PDF, filename: str = "Vagai SRS.pdf", **fields: Any
+) -> Response:
+    data = {"name": "Vagai", "start_date": "2027-01-01", "deadline": "2027-01-22"} | fields
+    return client.post("/api/v1/projects", data=data, files={"file": (filename, content)})
