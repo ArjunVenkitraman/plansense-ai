@@ -42,8 +42,8 @@ services:
 
   api:
     build: ./backend
-    # Update the tables first, then start the API and reload it when code changes.
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
+    # Update the tables, add the local account, then start the API and reload it when code changes.
+    command: sh -c "alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-plansense}:${POSTGRES_PASSWORD:-plansense}@postgres:5432/${POSTGRES_DB:-plansense}
       REDIS_URL: redis://redis:6379/0
@@ -52,6 +52,7 @@ services:
     volumes:
       - ./backend/app:/srv/app
       - ./backend/migrations:/srv/migrations
+      - uploads:/srv/uploads
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -61,6 +62,20 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+
+  # Reads documents in the background, so a big file never blocks the API.
+  # It does not reload. After changing code it uses: docker compose restart worker
+  worker:
+    build: ./backend
+    command: dramatiq app.jobs --processes 1 --threads 2
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-plansense}:${POSTGRES_PASSWORD:-plansense}@postgres:5432/${POSTGRES_DB:-plansense}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./backend/app:/srv/app
+      - uploads:/srv/uploads
+    depends_on:
+      api: { condition: service_healthy } # the API updates the tables first
 
   web:
     build: ./frontend
@@ -79,6 +94,7 @@ services:
       retries: 30
 
 volumes:
+  uploads:
   postgres-data:
   redis-data:
   qdrant-data:

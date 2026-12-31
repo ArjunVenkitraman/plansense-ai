@@ -21,6 +21,10 @@
   --line: rgba(20, 50, 80, 0.13);
   --field: rgba(255, 255, 255, 0.72);
   --mk: #ffe58a;
+  --field-border: 1px solid rgba(20, 50, 80, 0.2);
+  --hov: rgba(255, 255, 255, 0.55);
+  --btn: rgba(255, 255, 255, 0.62);
+  --btn-shadow: inset 1px 1px 1px #fff, 0 2px 0.5rem rgba(20, 60, 120, 0.12);
 
   /* glass panels */
   --pan: rgba(255, 255, 255, 0.6);
@@ -121,4 +125,87 @@ h2 {
 .pill.late {
   background: var(--latebg);
   color: var(--late);
+}
+
+.dim {
+  color: var(--ink2);
+}
+.latec {
+  color: var(--late);
+}
+small {
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+/* line icons */
+.i {
+  flex: none;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+input:not([type="file"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.8125rem;
+  border: var(--field-border);
+  border-radius: var(--r-pill);
+  background: var(--field);
+  font-weight: 400;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--r-pill);
+  background: var(--btn);
+  box-shadow: var(--btn-shadow);
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover {
+  filter: brightness(0.95);
+}
+.btn.pri {
+  background: var(--acc);
+  color: var(--accink);
+}
+.btn.pri:hover {
+  filter: brightness(1.15);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  filter: none;
+}
+.link {
+  color: var(--acc);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }

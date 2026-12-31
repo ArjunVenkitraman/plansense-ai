@@ -67,5 +67,18 @@ jobs:
         run: |
           curl --fail --silent --show-error http://127.0.0.1:5173/ | grep -q 'id="root"'
           curl --fail --silent --show-error http://127.0.0.1:5173/api/v1/health/ready
+      - name: The worker reads the sample document
+        run: |
+          api=http://127.0.0.1:5173/api/v1/projects
+          id=$(curl --fail --silent --show-error "$api" \
+            -F name=Vagai -F start_date=2027-01-01 -F deadline=2027-01-22 \
+            -F file=@frontend/src/assets/vagai-srs-sample.pdf | jq -r .id)
+          for _ in $(seq 30); do
+            status=$(curl --fail --silent --show-error "$api/$id" | jq -r .document.status)
+            [ "$status" = parsed ] && exit 0
+            sleep 1
+          done
+          echo "The document is still: $status"
+          exit 1
       - if: failure()
         run: docker compose logs

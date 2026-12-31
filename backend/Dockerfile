@@ -13,7 +13,8 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
 
-RUN useradd --system plansense
+# Uploaded files live here. The "plansense" user must own the folder to write to it.
+RUN useradd --system plansense && mkdir uploads && chown plansense uploads
 USER plansense
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

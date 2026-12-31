@@ -1,13 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
-import { App } from "./App";
+import { App } from "../App";
 
 function renderApp(answer: () => Promise<Response>) {
   vi.stubGlobal("fetch", vi.fn(answer));
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <App />
+      <MemoryRouter initialEntries={["/status"]}>
+        <App />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

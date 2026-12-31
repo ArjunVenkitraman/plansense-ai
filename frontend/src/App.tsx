@@ -1,73 +1,40 @@
-import { useQuery } from "@tanstack/react-query";
-import { fetchReadiness } from "./api/readiness";
+import { Link, Route, Routes } from "react-router";
 import "./App.css";
-
-const STORES = [
-  ["postgres", "PostgreSQL"],
-  ["redis", "Redis"],
-  ["qdrant", "Qdrant"],
-] as const;
+import { Logo } from "./icons";
+import { NewProjectPage } from "./pages/NewProjectPage";
+import { ProjectPage } from "./pages/ProjectPage";
+import { ProjectsPage } from "./pages/ProjectsPage";
+import { StatusPage } from "./pages/StatusPage";
 
 export function App() {
   return (
     <>
       <header className="bar glass">
-        <div className="brand">
+        <Link className="brand" to="/">
           <Logo />
           <span>PlanSense</span>
-        </div>
+        </Link>
       </header>
-      <main>
-        <h1>The project is set up</h1>
-        <p>This page checks the parts behind the app. The real screens will replace it.</p>
-        <SystemStatus />
-      </main>
+      <Routes>
+        <Route path="/" element={<ProjectsPage />} />
+        <Route path="/new" element={<NewProjectPage />} />
+        <Route path="/projects/:projectId" element={<ProjectPage />} />
+        <Route path="/status" element={<StatusPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
     </>
   );
 }
 
-function SystemStatus() {
-  const { data, isPending } = useQuery({
-    queryKey: ["readiness"],
-    queryFn: fetchReadiness,
-    retry: false,
-    refetchInterval: 5000,
-  });
-
-  if (isPending) return <section className="pane glass">Checking…</section>;
-  if (!data)
-    return (
-      <section className="pane glass" role="alert">
-        The API is not answering.
-      </section>
-    );
-
-  const allWorking = STORES.every(([key]) => data[key] === "ok");
+function NotFound() {
   return (
-    <section className="pane glass">
-      <h2>{allWorking ? "Everything is running." : "Something is not running."}</h2>
-      <ul>
-        {STORES.map(([key, name]) => (
-          <li key={key}>
-            <span>{name}</span>
-            {data[key] === "ok" ? (
-              <span className="pill ok">Working</span>
-            ) : (
-              <span className="pill late">Not working</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Logo() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <rect x="1" y="6" width="6" height="12" rx="2" />
-      <rect x="9" y="6" width="6" height="12" rx="2" opacity=".45" />
-      <rect x="18" y="2" width="2.6" height="20" rx="1.3" />
-    </svg>
+    <main>
+      <div className="title">
+        <h1>This page does not exist</h1>
+      </div>
+      <Link className="btn" to="/">
+        Go to projects
+      </Link>
+    </main>
   );
 }

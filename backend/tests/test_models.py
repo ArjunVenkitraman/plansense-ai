@@ -110,6 +110,12 @@ def test_an_unknown_document_status_is_rejected(db: Session) -> None:
         make_document(db, make_project(db), status="nonsense")
 
 
+@pytest.mark.parametrize("values", [{"status": "failed"}, {"error": "Damaged"}])
+def test_only_a_failed_document_has_an_error(db: Session, values: dict[str, str]) -> None:
+    with pytest.raises(IntegrityError, match="failed_has_error"):
+        make_document(db, make_project(db), **values)
+
+
 def test_a_section_keeps_its_heading_path(db: Session) -> None:
     section = make_section(db, make_document(db, make_project(db)))
     db.refresh(section)
